@@ -24,5 +24,5 @@ jobs:
         with:
           push: true
           platforms: linux/amd64,linux/arm64,linux/arm/v7
-          tags: "mhzawadi/dashbaord:${{ github.event.client_payload.tag }}"
+          tags: "mhzawadi/home-assistant-bus-stop-times:${{ github.event.client_payload.tag }}"
           file: ./docker/Dockerfile
