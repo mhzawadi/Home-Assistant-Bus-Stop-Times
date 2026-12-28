@@ -15,6 +15,10 @@
  *
  */
 
+ if(!defined('STDIN'))  define('STDIN',  fopen('php://stdin',  'rb'));
+ if(!defined('STDOUT')) define('STDOUT', fopen('php://stdout', 'wb'));
+ if(!defined('STDERR')) define('STDERR', fopen('php://stderr', 'wb'));
+
 header('Content-Type: application/json; charset=utf-8');
 
 // turn off reporting of notices
@@ -111,9 +115,15 @@ foreach ($visits as $visit) {
     // 1) Read raw UTC strings from XML
     $expectedNode = $visit->xpath('siri:MonitoredVehicleJourney/siri:MonitoredCall/siri:ExpectedArrivalTime');
     $aimedNode    = $visit->xpath('siri:MonitoredVehicleJourney/siri:MonitoredCall/siri:AimedArrivalTime');
+    $trip_id      = $visit->xpath('siri:MonitoredVehicleJourney/siri:FramedVehicleJourneyRef/siri:DatedVehicleJourneyRef');
+    $head_sign    = $visit->xpath('siri:MonitoredVehicleJourney/siri:DestinationName');
+
+    $estimated    = ($expectedNode && isset($expectedNode[0])) ? (string)$expectedNode[0] : $aimedNode[0];
 
     $expectedUtcStr = ($expectedNode && isset($expectedNode[0])) ? (string)$expectedNode[0] : null;
     $aimedUtcStr    = ($aimedNode && isset($aimedNode[0]))    ? (string)$aimedNode[0]    : null;
+    $trip_idStr    = ($trip_id && isset($trip_id[0]))    ? (string)$trip_id[0]    : null;
+    $head_signStr    = ($head_sign && isset($head_sign[0]))    ? (string)$head_sign[0]    : null;
 
     // 2) Convert to DateTime (UTC) for calculations
     $expectedUtc = $expectedUtcStr ? new DateTimeImmutable($expectedUtcStr, new DateTimeZone('UTC')) : null;
@@ -137,12 +147,12 @@ foreach ($visits as $visit) {
     $aimedTime    = $aimedUtc    ? $aimedUtc->setTimezone($tzLocal)->format('Y-m-d H:i T') : null;
 
     $results[] = [
-      'planned'   => $visit->xpath('siri:MonitoredVehicleJourney/siri:MonitoredCall/siri:ExpectedArrivalTime'),
-      'estimated' => $visit->xpath('siri:MonitoredVehicleJourney/siri:MonitoredCall/siri:AimedArrivalTime'),
+      'planned'   => $aimedUtcStr,
+      'estimated' => $estimated,
       'delay'     => $delayedBy,
-      'trip_id'   => $visit->xpath('siri:MonitoredVehicleJourney/siri:FramedVehicleJourneyRef/siri:DatedVehicleJourneyRef'),
+      'trip_id'   => $trip_idStr,
       'cancelled' => false,
-      'head_sign' => $visit->xpath('siri:MonitoredVehicleJourney/siri:DestinationName'),
+      'head_sign' => $head_signStr,
       'alerts'    => false,
       'scheduled_track' => null,
       'track'     => null
